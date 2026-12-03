@@ -7,7 +7,7 @@ import {
   getColors,
   getSuggestions,
   getRelatedProducts,
-} from '../controllers/productController';
+} from '../controllers/productController.js';
 
 const router = Router();
 

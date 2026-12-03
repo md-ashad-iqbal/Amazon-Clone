@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
-import { isDbConnected } from '../config/db';
-import { StoreSettingsModel } from '../models/StoreSettings';
-import { inMemoryStore } from '../store/inMemoryStore';
+import { isDbConnected } from '../config/db.js';
+import { StoreSettingsModel } from '../models/StoreSettings.js';
+import { inMemoryStore } from '../store/inMemoryStore.js';
 
 export async function getPublicSettings(_req: Request, res: Response): Promise<void> {
   try {

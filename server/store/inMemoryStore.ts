@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
-import { INITIAL_PRODUCTS, ProductData } from '../data/initialProducts';
-import { INITIAL_CATEGORIES, CategorySeed } from '../data/initialCategories';
+import { INITIAL_PRODUCTS, ProductData } from '../data/initialProducts.js';
+import { INITIAL_CATEGORIES, CategorySeed } from '../data/initialCategories.js';
 
 export interface StoreAddress {
   id: string;

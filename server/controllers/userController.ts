@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
-import { isDbConnected } from '../config/db';
-import { UserModel, IAddress } from '../models/User';
-import { inMemoryStore } from '../store/inMemoryStore';
+import { isDbConnected } from '../config/db.js';
+import { UserModel, IAddress } from '../models/User.js';
+import { inMemoryStore } from '../store/inMemoryStore.js';
 
 export async function getAddresses(req: Request, res: Response): Promise<void> {
   try {

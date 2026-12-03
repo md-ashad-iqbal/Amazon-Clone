@@ -1,11 +1,11 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { CategoryModel } from '../models/Category';
-import { ProductModel } from '../models/Product';
-import { StoreSettingsModel } from '../models/StoreSettings';
-import { UserModel } from '../models/User';
-import { INITIAL_CATEGORIES } from '../data/initialCategories';
-import { INITIAL_PRODUCTS } from '../data/initialProducts';
+import { CategoryModel } from '../models/Category.js';
+import { ProductModel } from '../models/Product.js';
+import { StoreSettingsModel } from '../models/StoreSettings.js';
+import { UserModel } from '../models/User.js';
+import { INITIAL_CATEGORIES } from '../data/initialCategories.js';
+import { INITIAL_PRODUCTS } from '../data/initialProducts.js';
 
 let isConnected = false;
 let seeded = false;

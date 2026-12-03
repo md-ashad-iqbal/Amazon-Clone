@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
-import { isDbConnected } from '../config/db';
-import { EnquiryModel } from '../models/Enquiry';
-import { inMemoryStore } from '../store/inMemoryStore';
-import { logActivity } from './adminController';
+import { isDbConnected } from '../config/db.js';
+import { EnquiryModel } from '../models/Enquiry.js';
+import { inMemoryStore } from '../store/inMemoryStore.js';
+import { logActivity } from './adminController.js';
 
 export async function createEnquiry(req: Request, res: Response): Promise<void> {
   try {

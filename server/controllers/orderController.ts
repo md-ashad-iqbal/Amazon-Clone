@@ -1,10 +1,10 @@
 import { Request, Response } from 'express';
-import { isDbConnected } from '../config/db';
-import { OrderModel } from '../models/Order';
-import { ProductModel } from '../models/Product';
-import { StoreSettingsModel } from '../models/StoreSettings';
-import { inMemoryStore, StoreOrder } from '../store/inMemoryStore';
-import { logActivity } from './adminController';
+import { isDbConnected } from '../config/db.js';
+import { OrderModel } from '../models/Order.js';
+import { ProductModel } from '../models/Product.js';
+import { StoreSettingsModel } from '../models/StoreSettings.js';
+import { inMemoryStore, StoreOrder } from '../store/inMemoryStore.js';
+import { logActivity } from './adminController.js';
 
 export async function createOrder(req: Request, res: Response): Promise<void> {
   try {

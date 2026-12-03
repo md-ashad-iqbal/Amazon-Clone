@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
-import { isDbConnected } from '../config/db';
-import { UserModel } from '../models/User';
-import { inMemoryStore } from '../store/inMemoryStore';
-import { generateToken } from '../middleware/auth';
+import { isDbConnected } from '../config/db.js';
+import { UserModel } from '../models/User.js';
+import { inMemoryStore } from '../store/inMemoryStore.js';
+import { generateToken } from '../middleware/auth.js';
 
 export async function register(req: Request, res: Response): Promise<void> {
   try {

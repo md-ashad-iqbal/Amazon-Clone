@@ -1,15 +1,15 @@
 import { Request, Response } from 'express';
-import { isDbConnected } from '../config/db';
-import { ProductModel } from '../models/Product';
-import { CategoryModel } from '../models/Category';
-import { OrderModel } from '../models/Order';
-import { EnquiryModel } from '../models/Enquiry';
-import { MediaModel } from '../models/Media';
-import { StoreSettingsModel } from '../models/StoreSettings';
-import { ActivityLogModel } from '../models/ActivityLog';
-import { inMemoryStore } from '../store/inMemoryStore';
-import { loadAllProducts } from './productController';
-import { INITIAL_CATEGORIES } from '../data/initialCategories';
+import { isDbConnected } from '../config/db.js';
+import { ProductModel } from '../models/Product.js';
+import { CategoryModel } from '../models/Category.js';
+import { OrderModel } from '../models/Order.js';
+import { EnquiryModel } from '../models/Enquiry.js';
+import { MediaModel } from '../models/Media.js';
+import { StoreSettingsModel } from '../models/StoreSettings.js';
+import { ActivityLogModel } from '../models/ActivityLog.js';
+import { inMemoryStore } from '../store/inMemoryStore.js';
+import { loadAllProducts } from './productController.js';
+import { INITIAL_CATEGORIES } from '../data/initialCategories.js';
 
 export async function logActivity(entry: {
   action: string;

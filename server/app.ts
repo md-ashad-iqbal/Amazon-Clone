@@ -1,16 +1,16 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import authRoutes from './routes/authRoutes';
-import productRoutes from './routes/productRoutes';
-import orderRoutes from './routes/orderRoutes';
-import userRoutes from './routes/userRoutes';
-import adminRoutes from './routes/adminRoutes';
-import enquiryRoutes from './routes/enquiryRoutes';
-import settingsRoutes from './routes/settingsRoutes';
-import mediaRoutes from './routes/mediaRoutes';
-import { isDbConnected } from './config/db';
-import { errorHandler } from './middleware/error';
+import authRoutes from './routes/authRoutes.js';
+import productRoutes from './routes/productRoutes.js';
+import orderRoutes from './routes/orderRoutes.js';
+import userRoutes from './routes/userRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import enquiryRoutes from './routes/enquiryRoutes.js';
+import settingsRoutes from './routes/settingsRoutes.js';
+import mediaRoutes from './routes/mediaRoutes.js';
+import { isDbConnected } from './config/db.js';
+import { errorHandler } from './middleware/error.js';
 
 export const app = express();
 

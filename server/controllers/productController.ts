@@ -1,11 +1,11 @@
 import { Request, Response } from 'express';
-import { isDbConnected } from '../config/db';
-import { ProductModel } from '../models/Product';
-import { CategoryModel } from '../models/Category';
-import { inMemoryStore } from '../store/inMemoryStore';
-import { ProductData } from '../data/initialProducts';
-import { INITIAL_CATEGORIES } from '../data/initialCategories';
-import { searchAndRankProducts } from '../utils/searchEngine';
+import { isDbConnected } from '../config/db.js';
+import { ProductModel } from '../models/Product.js';
+import { CategoryModel } from '../models/Category.js';
+import { inMemoryStore } from '../store/inMemoryStore.js';
+import { ProductData } from '../data/initialProducts.js';
+import { INITIAL_CATEGORIES } from '../data/initialCategories.js';
+import { searchAndRankProducts } from '../utils/searchEngine.js';
 
 function normalizeProductDoc(doc: Record<string, unknown>): ProductData {
   const specsRaw = doc.specs;

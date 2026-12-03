@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { getAddresses, addAddress, updateAddress, deleteAddress } from '../controllers/userController';
-import { authMiddleware } from '../middleware/auth';
+import { getAddresses, addAddress, updateAddress, deleteAddress } from '../controllers/userController.js';
+import { authMiddleware } from '../middleware/auth.js';
 
 const router = Router();
 
