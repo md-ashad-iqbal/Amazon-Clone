@@ -4,13 +4,30 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import FilterPanel from '@/components/products/FilterPanel';
 import Pagination from '@/components/products/Pagination';
 import ProductCard, { ProductCardSkeleton } from '@/components/product/ProductCard';
-import { CATEGORY_LABELS } from '@/data/categories';
+import { CATEGORIES, CATEGORY_LABELS } from '@/data/categories';
 import { useAsync } from '@/hooks/useAsync';
 import { getBrands, listProducts } from '@/services/productService';
 import { SORT_OPTIONS, parseProductQuery, patchParams } from '@/utils/productQuery';
 
 const PAGE_SIZE = 12;
-const CLEARABLE_KEYS = ['q', 'category', 'min', 'max', 'rating', 'discount', 'deals', 'stock', 'brand', 'sort'];
+const CLEARABLE_KEYS = [
+  'q',
+  'category',
+  'color',
+  'size',
+  'min',
+  'max',
+  'rating',
+  'discount',
+  'deals',
+  'stock',
+  'featured',
+  'bestseller',
+  'new',
+  'trending',
+  'brand',
+  'sort',
+];
 
 export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -40,12 +57,22 @@ export default function Products() {
     ? `Results for "${query.query}"`
     : query.category
       ? CATEGORY_LABELS[query.category]
-      : query.dealsOnly
-        ? "Today's Deals"
-        : 'All products';
+      : query.newArrival
+        ? 'New Arrivals'
+        : query.bestSeller
+          ? 'Best Selling Jeans'
+          : query.trending
+            ? 'Trending Jeans'
+            : query.featured
+              ? 'Featured Denim'
+              : query.dealsOnly
+                ? 'Special Offers'
+                : 'All Jeans Collection';
 
   const activeFilterCount = [
     query.category,
+    query.color,
+    query.size,
     query.minPrice,
     query.maxPrice,
     query.minRating,
@@ -58,11 +85,13 @@ export default function Products() {
   const data = results.data;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+    <div className="grid gap-8 lg:grid-cols-[270px_1fr]">
       <aside className="hidden lg:block">
-        <div className="sticky top-44 max-h-[calc(100vh-11rem)] overflow-y-auto rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/70">
+        <div className="sticky top-36 max-h-[calc(100vh-10rem)] overflow-y-auto rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/80">
           <FilterPanel
             category={query.category}
+            selectedColor={query.color}
+            selectedSize={query.size}
             brands={brands.data ?? []}
             selectedBrands={query.brands ?? []}
             minPrice={query.minPrice}
@@ -77,11 +106,11 @@ export default function Products() {
       </aside>
 
       <section className="min-w-0">
-        <div className="mb-6 flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/70 md:flex-row md:items-center md:justify-between">
+        <div className="mb-6 flex flex-col gap-4 rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/80 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-bold text-slate-900">{heading}</h1>
+            <h1 className="truncate font-serif text-2xl font-bold text-navy-900">{heading}</h1>
             <p className="mt-1 text-sm text-slate-600" aria-live="polite">
-              {data ? `${data.total} ${data.total === 1 ? 'result' : 'results'}` : 'Loading results...'}
+              {data ? `${data.total} ${data.total === 1 ? 'style' : 'styles'} found` : 'Loading denim collection...'}
             </p>
           </div>
 
@@ -96,13 +125,13 @@ export default function Products() {
               Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
             </button>
             <label className="flex items-center gap-2 text-sm text-slate-600">
-              <span className="whitespace-nowrap">Sort by</span>
+              <span className="whitespace-nowrap font-medium">Sort</span>
               <select
                 value={query.sort}
                 onChange={(event) =>
                   patch({ sort: event.target.value === 'featured' ? null : event.target.value })
                 }
-                className="rounded-full border border-slate-300 bg-white py-2 pl-3 pr-8 text-sm font-medium text-slate-800 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-200"
+                className="rounded-full border border-slate-300 bg-white py-2 pl-3 pr-8 text-sm font-semibold text-navy-900 focus:border-navy-900 focus:outline-none"
               >
                 {SORT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -115,9 +144,11 @@ export default function Products() {
         </div>
 
         {filtersOpen && (
-          <div className="mb-6 rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/70 lg:hidden">
+          <div className="mb-6 rounded-2xl bg-white p-5 shadow-card ring-1 ring-slate-200/80 lg:hidden">
             <FilterPanel
               category={query.category}
+              selectedColor={query.color}
+              selectedSize={query.size}
               brands={brands.data ?? []}
               selectedBrands={query.brands ?? []}
               minPrice={query.minPrice}
@@ -131,21 +162,32 @@ export default function Products() {
           </div>
         )}
 
-        {query.query && (
-          <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-            <Search className="h-4 w-4" />
-            <span>Searching for</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-3 py-1 font-medium text-slate-800">
-              {query.query}
-              <button
-                type="button"
-                onClick={() => patch({ q: null })}
-                aria-label="Clear search"
-                className="rounded-full p-0.5 hover:bg-slate-300"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </span>
+        {(query.query || query.color || query.size) && (
+          <div className="mb-5 flex flex-wrap items-center gap-2 text-xs">
+            {query.query && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-navy-900 px-3 py-1 font-semibold text-white">
+                Search: {query.query}
+                <button type="button" onClick={() => patch({ q: null })} aria-label="Clear search">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+            {query.color && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brass-100 px-3 py-1 font-semibold text-navy-900">
+                Colour: {query.color}
+                <button type="button" onClick={() => patch({ color: null })} aria-label="Clear colour">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
+            {query.size && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-denim-100 px-3 py-1 font-semibold text-navy-900">
+                Size: {query.size}
+                <button type="button" onClick={() => patch({ size: null })} aria-label="Clear size">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </span>
+            )}
           </div>
         )}
 
@@ -159,52 +201,37 @@ export default function Products() {
 
         {results.error && (
           <p className="rounded-xl bg-rose-50 p-6 text-center text-sm text-rose-700">
-            We could not load products right now. Please refresh and try again.
+            We could not load jeans right now. Please refresh and try again.
           </p>
         )}
 
         {data && data.items.length === 0 && (
-          <div className="rounded-2xl bg-white p-10 text-center shadow-card ring-1 ring-slate-200/70">
+          <div className="rounded-2xl bg-white p-10 text-center shadow-card ring-1 ring-slate-200/80">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-slate-100 text-slate-400">
               <Search className="h-8 w-8" />
             </div>
-            <h2 className="mt-4 text-xl font-bold text-slate-900">
-              {query.query ? 'No products found for your search.' : 'No products match these filters'}
+            <h2 className="mt-4 font-serif text-xl font-bold text-navy-900">
+              No jeans match these filters
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-              {query.query
-                ? `We couldn't find any items matching "${query.query}". Check your spelling or try popular categories below.`
-                : 'Try widening your price range, relaxing ratings, or clearing active filters to see everything.'}
+              Try adjusting your colour, size, or price filter, or explore one of our six fits below.
             </p>
 
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              <span className="w-full text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Popular categories:
-              </span>
-              {[
-                { label: 'Fashion', q: 'fashion' },
-                { label: 'Electronics', q: 'electronics' },
-                { label: 'Smartphones', q: 'mobile' },
-                { label: 'Shirts & T-Shirts', q: 'shirt' },
-                { label: 'Jeans & Pants', q: 'pants' },
-                { label: 'Ethnic Wear', q: 'kurta' },
-                { label: 'Shoes', q: 'shoes' },
-                { label: 'Laptops', q: 'laptop' },
-                { label: 'Headphones', q: 'headphones' },
-              ].map((item) => (
+              {CATEGORIES.map((cat) => (
                 <button
-                  key={item.label}
+                  key={cat.key}
                   type="button"
-                  onClick={() => patch({ q: item.q, category: null, min: null, max: null })}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-700 transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900"
+                  onClick={() => patch({ category: cat.key, q: null, color: null, size: null })}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-navy-900 hover:bg-navy-900 hover:text-white"
                 >
-                  {item.label}
+                  {cat.label}
                 </button>
               ))}
             </div>
 
             <button type="button" onClick={clearAll} className="btn-primary mt-6">
-              Clear all filters
+              Clear All Filters
             </button>
           </div>
         )}

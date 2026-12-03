@@ -2,10 +2,9 @@ import { Request, Response } from 'express';
 import { isDbConnected } from '../config/db';
 import { OrderModel } from '../models/Order';
 import { ProductModel } from '../models/Product';
+import { StoreSettingsModel } from '../models/StoreSettings';
 import { inMemoryStore, StoreOrder } from '../store/inMemoryStore';
-
-const FREE_DELIVERY_THRESHOLD = 499;
-const FLAT_DELIVERY_CHARGE = 49;
+import { logActivity } from './adminController';
 
 export async function createOrder(req: Request, res: Response): Promise<void> {
   try {
@@ -27,10 +26,23 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // SERVER-SIDE PRICE AND STOCK VERIFICATION
+    let freeThreshold = 1499;
+    let flatDelivery = 79;
+    if (isDbConnected()) {
+      const s = await StoreSettingsModel.findOne({ key: 'primary' }).lean();
+      if (s) {
+        freeThreshold = s.freeDeliveryThreshold ?? 1499;
+        flatDelivery = s.standardDeliveryCharge ?? 79;
+      }
+    } else {
+      const s = inMemoryStore.getSettings();
+      freeThreshold = s.freeDeliveryThreshold;
+      flatDelivery = s.standardDeliveryCharge;
+    }
+
     let verifiedSubtotal = 0;
     let verifiedSavings = 0;
-    let maxDeliveryDays = 1;
+    let maxDeliveryDays = 2;
     const verifiedItems = [];
 
     for (const item of items) {
@@ -39,15 +51,12 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
         return;
       }
 
-      let product;
-      if (isDbConnected()) {
-        product = await ProductModel.findOne({ id: item.productId });
-      } else {
-        product = inMemoryStore.getProductById(item.productId);
-      }
+      const product = isDbConnected()
+        ? await ProductModel.findOne({ id: item.productId })
+        : inMemoryStore.getProductById(item.productId);
 
-      if (!product) {
-        res.status(400).json({ success: false, message: `Product not found: ${item.productId}` });
+      if (!product || product.published === false) {
+        res.status(400).json({ success: false, message: `Product not available: ${item.productId}` });
         return;
       }
 
@@ -60,7 +69,7 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
       }
 
       const itemTotal = product.price * item.quantity;
-      const itemSavings = (product.originalPrice - product.price) * item.quantity;
+      const itemSavings = Math.max(0, product.originalPrice - product.price) * item.quantity;
 
       verifiedSubtotal += itemTotal;
       verifiedSavings += itemSavings;
@@ -73,15 +82,17 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
         price: product.price,
         originalPrice: product.originalPrice,
         quantity: item.quantity,
+        selectedSize: item.selectedSize || '32',
+        selectedColor: item.selectedColor || product.colors?.[0] || 'Classic Blue',
         image: product.images[0] || '',
       });
     }
 
-    // Delivery calculation
-    const deliveryCharge = verifiedSubtotal >= FREE_DELIVERY_THRESHOLD ? 0 : FLAT_DELIVERY_CHARGE;
+    const chosenMethod = paymentMethod === 'STORE_PICKUP' ? 'STORE_PICKUP' : 'COD';
+    const deliveryCharge =
+      chosenMethod === 'STORE_PICKUP' || verifiedSubtotal >= freeThreshold ? 0 : flatDelivery;
     const total = verifiedSubtotal + deliveryCharge;
 
-    // Delivery date calculation
     const deliveryDateObj = new Date(Date.now() + maxDeliveryDays * 86400000);
     const estimatedDeliveryDate = deliveryDateObj.toLocaleDateString('en-IN', {
       weekday: 'short',
@@ -89,9 +100,8 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
       day: 'numeric',
     });
 
-    const orderId = `ORD-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const orderId = `KGN-${Date.now().toString().slice(-6)}-${Math.floor(1000 + Math.random() * 9000)}`;
 
-    // Decrement stock safely
     for (const item of verifiedItems) {
       if (isDbConnected()) {
         await ProductModel.findOneAndUpdate({ id: item.productId }, { $inc: { stock: -item.quantity } });
@@ -100,63 +110,47 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
       }
     }
 
-    if (isDbConnected()) {
-      const order = await OrderModel.create({
-        orderId,
-        userId,
-        items: verifiedItems,
-        shippingAddress: {
-          fullName: shippingAddress.fullName,
-          phone: shippingAddress.phone || '',
-          street: shippingAddress.street,
-          city: shippingAddress.city,
-          state: shippingAddress.state || '',
-          postalCode: shippingAddress.postalCode,
-        },
-        paymentMethod: paymentMethod === 'TEST_CHECKOUT' ? 'TEST_CHECKOUT' : 'COD',
-        paymentStatus: paymentMethod === 'TEST_CHECKOUT' ? 'Completed' : 'Pending',
-        subtotal: verifiedSubtotal,
-        deliveryCharge,
-        savings: verifiedSavings,
-        total,
-        status: 'Processing',
-        estimatedDeliveryDate,
-      });
+    const orderPayload = {
+      orderId,
+      userId,
+      customerName: req.user?.name || shippingAddress.fullName,
+      customerEmail: req.user?.email || '',
+      items: verifiedItems,
+      shippingAddress: {
+        fullName: shippingAddress.fullName,
+        phone: shippingAddress.phone || '',
+        street: shippingAddress.street,
+        city: shippingAddress.city,
+        state: shippingAddress.state || '',
+        postalCode: shippingAddress.postalCode,
+      },
+      paymentMethod: chosenMethod as 'COD' | 'STORE_PICKUP',
+      paymentStatus: 'Pending' as const,
+      subtotal: verifiedSubtotal,
+      deliveryCharge,
+      savings: verifiedSavings,
+      total,
+      status: 'Processing' as const,
+      estimatedDeliveryDate,
+    };
 
-      res.status(201).json({
-        success: true,
-        message: 'Order created successfully (Simulated)',
-        order,
-      });
-    } else {
-      const order = inMemoryStore.createOrder({
-        orderId,
-        userId,
-        items: verifiedItems,
-        shippingAddress: {
-          fullName: shippingAddress.fullName,
-          phone: shippingAddress.phone || '',
-          street: shippingAddress.street,
-          city: shippingAddress.city,
-          state: shippingAddress.state || '',
-          postalCode: shippingAddress.postalCode,
-        },
-        paymentMethod: paymentMethod === 'TEST_CHECKOUT' ? 'TEST_CHECKOUT' : 'COD',
-        paymentStatus: paymentMethod === 'TEST_CHECKOUT' ? 'Completed' : 'Pending',
-        subtotal: verifiedSubtotal,
-        deliveryCharge,
-        savings: verifiedSavings,
-        total,
-        status: 'Processing',
-        estimatedDeliveryDate,
-      });
+    const order = isDbConnected()
+      ? await OrderModel.create(orderPayload)
+      : inMemoryStore.createOrder(orderPayload);
 
-      res.status(201).json({
-        success: true,
-        message: 'Order created successfully (Simulated)',
-        order,
-      });
-    }
+    await logActivity({
+      action: 'ORDER_PLACED',
+      entityType: 'order',
+      entityId: orderId,
+      summary: `New ${chosenMethod} order ${orderId} for ₹${total} by ${shippingAddress.fullName}`,
+      actorEmail: req.user?.email,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Order request placed successfully. Pay on delivery or store pickup.',
+      order,
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: (error as Error).message });
   }
@@ -185,26 +179,22 @@ export async function getMyOrders(req: Request, res: Response): Promise<void> {
 export async function getOrderById(req: Request, res: Response): Promise<void> {
   try {
     const userId = req.user?.id;
-    const { orderId } = req.params;
+    const orderId = String(req.params.orderId || '');
 
     if (!userId) {
       res.status(401).json({ success: false, message: 'Unauthorized.' });
       return;
     }
 
-    let order: (StoreOrder & { _id?: unknown }) | null = null;
-    if (isDbConnected()) {
-      order = (await OrderModel.findOne({ orderId }).lean()) as (StoreOrder & { _id?: unknown }) | null;
-    } else {
-      order = inMemoryStore.getOrderByOrderId(orderId) || null;
-    }
+    const order = isDbConnected()
+      ? ((await OrderModel.findOne({ orderId }).lean()) as unknown as (StoreOrder & { _id?: unknown }) | null)
+      : inMemoryStore.getOrderByOrderId(orderId) || null;
 
     if (!order) {
       res.status(404).json({ success: false, message: 'Order not found.' });
       return;
     }
 
-    // Ownership check: User can only view their own orders!
     if (order.userId !== userId && req.user?.role !== 'admin') {
       res.status(403).json({ success: false, message: 'Access denied. You cannot view this order.' });
       return;
@@ -219,19 +209,16 @@ export async function getOrderById(req: Request, res: Response): Promise<void> {
 export async function cancelOrder(req: Request, res: Response): Promise<void> {
   try {
     const userId = req.user?.id;
-    const { orderId } = req.params;
+    const orderId = String(req.params.orderId || '');
 
     if (!userId) {
       res.status(401).json({ success: false, message: 'Unauthorized.' });
       return;
     }
 
-    let order: (StoreOrder & { _id?: unknown; save?: () => Promise<unknown> }) | null = null;
-    if (isDbConnected()) {
-      order = (await OrderModel.findOne({ orderId })) as (StoreOrder & { _id?: unknown; save?: () => Promise<unknown> }) | null;
-    } else {
-      order = (inMemoryStore.getOrderByOrderId(orderId) as (StoreOrder & { _id?: unknown; save?: () => Promise<unknown> })) || null;
-    }
+    const order = isDbConnected()
+      ? ((await OrderModel.findOne({ orderId })) as (StoreOrder & { _id?: unknown; save?: () => Promise<unknown> }) | null)
+      : ((inMemoryStore.getOrderByOrderId(orderId) as (StoreOrder & { _id?: unknown; save?: () => Promise<unknown> })) || null);
 
     if (!order) {
       res.status(404).json({ success: false, message: 'Order not found.' });
@@ -243,7 +230,7 @@ export async function cancelOrder(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    if (order.status !== 'Processing') {
+    if (order.status !== 'Processing' && order.status !== 'Confirmed') {
       res.status(400).json({
         success: false,
         message: `Order cannot be cancelled because it is already "${order.status}".`,
@@ -251,7 +238,6 @@ export async function cancelOrder(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Restock items
     for (const item of order.items) {
       if (isDbConnected()) {
         await ProductModel.findOneAndUpdate({ id: item.productId }, { $inc: { stock: item.quantity } });
@@ -260,12 +246,20 @@ export async function cancelOrder(req: Request, res: Response): Promise<void> {
       }
     }
 
-    if (isDbConnected()) {
+    if (isDbConnected() && order.save) {
       order.status = 'Cancelled';
       await order.save();
     } else {
       inMemoryStore.updateOrderStatus(orderId, 'Cancelled');
     }
+
+    await logActivity({
+      action: 'ORDER_CANCELLED',
+      entityType: 'order',
+      entityId: orderId,
+      summary: `Order ${orderId} cancelled and stock restored`,
+      actorEmail: req.user?.email,
+    });
 
     res.json({
       success: true,

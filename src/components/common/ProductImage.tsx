@@ -6,9 +6,16 @@ interface ProductImageProps {
   alt: string;
   className?: string;
   eager?: boolean;
+  fit?: 'contain' | 'cover';
 }
 
-export default function ProductImage({ src, alt, className = '', eager = false }: ProductImageProps) {
+export default function ProductImage({
+  src,
+  alt,
+  className = '',
+  eager = false,
+  fit = 'cover',
+}: ProductImageProps) {
   const [failed, setFailed] = useState(false);
 
   if (!src || failed) {
@@ -30,7 +37,7 @@ export default function ProductImage({ src, alt, className = '', eager = false }
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setFailed(true)}
-      className={`object-contain ${className}`}
+      className={`${fit === 'cover' ? 'object-cover' : 'object-contain'} ${className}`}
     />
   );
 }

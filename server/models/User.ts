@@ -42,4 +42,6 @@ const UserSchema = new Schema<IUser>(
   { timestamps: true }
 );
 
-export const UserModel = mongoose.models.User || mongoose.model<IUser>('User', UserSchema);
+export const UserModel =
+  (mongoose.models.User as mongoose.Model<IUser>) ||
+  mongoose.model<IUser>('User', UserSchema);

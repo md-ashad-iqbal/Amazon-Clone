@@ -4,6 +4,7 @@ import { Ban, CheckCircle2, ChevronRight, Package, ShoppingBag, Truck } from 'lu
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { apiClient } from '@/services/api';
+import { getProductById } from '@/services/productService';
 import type { Order } from '@/types';
 import { formatINR } from '@/utils/format';
 import ProductImage from '@/components/common/ProductImage';
@@ -23,7 +24,7 @@ export default function Orders() {
         setOrders(res.data.orders);
       }
     } catch {
-      // Fallback
+      // Ignore
     } finally {
       setLoading(false);
     }
@@ -38,7 +39,7 @@ export default function Orders() {
   }, [isAuthenticated]);
 
   const handleCancelOrder = async (orderId: string) => {
-    if (!confirm('Are you sure you want to cancel this simulated order?')) return;
+    if (!confirm('Are you sure you want to cancel this order?')) return;
 
     setCancellingId(orderId);
     try {
@@ -46,7 +47,7 @@ export default function Orders() {
       if (res.data.success) {
         toast.success('Order cancelled successfully.');
         setOrders((prev) =>
-          prev.map((o) => (o.orderId === orderId ? { ...o, status: 'Cancelled' } : o))
+          prev.map((o) => (o.orderId === orderId ? { ...o, status: 'Cancelled' } : o)),
         );
       } else {
         toast.error(res.data.message || 'Could not cancel order.');
@@ -59,10 +60,15 @@ export default function Orders() {
     }
   };
 
-  const handleBuyAgain = (productId: string) => {
-    const res = addItem(productId, 1);
+  const handleBuyAgain = async (productId: string, size?: string, color?: string) => {
+    const product = await getProductById(productId);
+    if (!product) {
+      toast.error('This style is no longer available.');
+      return;
+    }
+    const res = addItem(product, 1, { size, color });
     if (res === 'added') {
-      toast.success('Added item to cart!');
+      toast.success('Added to shopping bag!');
     } else {
       toast.error('Item is currently out of stock.');
     }
@@ -72,9 +78,9 @@ export default function Orders() {
     return (
       <div className="mx-auto max-w-md rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
         <Package className="mx-auto h-12 w-12 text-slate-400" />
-        <h1 className="mt-4 text-2xl font-bold text-slate-900">Your Orders</h1>
-        <p className="mt-2 text-sm text-slate-600">Please sign in to track and view your order history.</p>
-        <Link to="/login?redirect=/orders" className="btn-primary mt-6 inline-block w-full">
+        <h1 className="mt-4 font-serif text-2xl font-bold text-navy-900">Your Orders</h1>
+        <p className="mt-2 text-sm text-slate-600">Please sign in to view your KGN GARMENTS orders.</p>
+        <Link to="/login?redirect=/orders" className="btn-primary mt-6 w-full">
           Sign In
         </Link>
       </div>
@@ -92,27 +98,24 @@ export default function Orders() {
 
   return (
     <div className="mx-auto max-w-[1200px] py-4">
-      {/* Page Title & Breadcrumbs */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <nav className="flex items-center gap-1 text-xs text-slate-500">
-            <Link to="/account" className="hover:underline">Your Account</Link>
-            <ChevronRight className="h-3 w-3" />
-            <span className="text-slate-800 font-medium">Your Orders</span>
-          </nav>
-          <h1 className="mt-1 text-2xl font-black text-slate-900">Your Orders</h1>
-        </div>
+      <div className="mb-6">
+        <nav className="flex items-center gap-1 text-xs text-slate-500">
+          <Link to="/account" className="hover:underline">Your Account</Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="font-medium text-navy-900">Your Orders</span>
+        </nav>
+        <h1 className="mt-1 font-serif text-2xl font-bold text-navy-900">Your Orders</h1>
       </div>
 
       {orders.length === 0 ? (
         <div className="rounded-2xl bg-white p-12 text-center shadow-sm ring-1 ring-slate-200">
           <ShoppingBag className="mx-auto h-12 w-12 text-slate-400" />
-          <h2 className="mt-4 text-xl font-bold text-slate-900">No orders placed yet</h2>
+          <h2 className="mt-4 text-xl font-bold text-navy-900">No orders placed yet</h2>
           <p className="mt-2 text-sm text-slate-600">
-            Looking for something? Browse thousands of products across our top categories.
+            Browse our six signature jeans fits to place your first order.
           </p>
-          <Link to="/products" className="btn-primary mt-6 inline-block">
-            Start Shopping
+          <Link to="/products" className="btn-primary mt-6 inline-flex">
+            Browse Jeans
           </Link>
         </div>
       ) : (
@@ -120,19 +123,18 @@ export default function Orders() {
           {orders.map((order) => {
             const isCancelled = order.status === 'Cancelled';
             const isDelivered = order.status === 'Delivered';
-            const isProcessing = order.status === 'Processing';
+            const isCancellable = order.status === 'Processing' || order.status === 'Confirmed';
 
             return (
               <div
                 key={order.orderId}
                 className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition hover:shadow-md"
               >
-                {/* Order Top Ribbon */}
-                <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-50 px-6 py-4 text-xs text-slate-600 border-b border-slate-200">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-6 py-4 text-xs text-slate-600">
                   <div className="flex flex-wrap gap-x-8 gap-y-2">
                     <div>
-                      <span className="block uppercase text-[10px] font-bold text-slate-400">Order Placed</span>
-                      <span className="font-semibold text-slate-800">
+                      <span className="block text-[10px] font-bold uppercase text-slate-400">Order Placed</span>
+                      <span className="font-semibold text-navy-900">
                         {new Date(order.createdAt).toLocaleDateString('en-IN', {
                           day: 'numeric',
                           month: 'short',
@@ -140,42 +142,38 @@ export default function Orders() {
                         })}
                       </span>
                     </div>
-
                     <div>
-                      <span className="block uppercase text-[10px] font-bold text-slate-400">Total</span>
-                      <span className="font-bold text-slate-900">{formatINR(order.total)}</span>
+                      <span className="block text-[10px] font-bold uppercase text-slate-400">Total</span>
+                      <span className="font-bold text-navy-900">{formatINR(order.total)}</span>
                     </div>
-
                     <div>
-                      <span className="block uppercase text-[10px] font-bold text-slate-400">Ship To</span>
-                      <span className="font-semibold text-sky-800 underline cursor-pointer">
-                        {order.shippingAddress?.fullName}
-                      </span>
+                      <span className="block text-[10px] font-bold uppercase text-slate-400">Recipient</span>
+                      <span className="font-semibold text-navy-900">{order.shippingAddress?.fullName}</span>
                     </div>
                   </div>
 
                   <div className="text-right">
-                    <span className="block uppercase text-[10px] font-bold text-slate-400">Order # {order.orderId}</span>
+                    <span className="block text-[10px] font-bold uppercase text-slate-400">
+                      Order # {order.orderId}
+                    </span>
                     <Link
                       to={`/orders/${order.orderId}`}
-                      className="font-bold text-sky-700 hover:text-amber-700 hover:underline"
+                      className="font-bold text-brass-600 hover:underline"
                     >
                       View order details
                     </Link>
                   </div>
                 </div>
 
-                {/* Order Body */}
                 <div className="p-6">
-                  {/* Status Banner */}
-                  <div className="mb-4 flex items-center justify-between">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       {isCancelled ? (
                         <Ban className="h-5 w-5 text-rose-600" />
                       ) : isDelivered ? (
                         <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                       ) : (
-                        <Truck className="h-5 w-5 text-amber-600" />
+                        <Truck className="h-5 w-5 text-brass-600" />
                       )}
                       <div>
                         <span
@@ -183,52 +181,55 @@ export default function Orders() {
                             isCancelled
                               ? 'bg-rose-100 text-rose-800'
                               : isDelivered
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-800'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-800'
                           }`}
                         >
                           {order.status}
                         </span>
                         {!isCancelled && (
                           <span className="ml-2 text-xs text-slate-600">
-                            Estimated delivery: <strong className="text-slate-800">{order.estimatedDeliveryDate}</strong>
+                            Est. delivery: <strong className="text-navy-900">{order.estimatedDeliveryDate}</strong>
                           </span>
                         )}
                       </div>
                     </div>
 
-                    {isProcessing && (
+                    {isCancellable && (
                       <button
                         type="button"
                         onClick={() => handleCancelOrder(order.orderId)}
                         disabled={cancellingId === order.orderId}
-                        className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                        className="rounded-full border border-rose-300 bg-white px-3.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
                       >
                         {cancellingId === order.orderId ? 'Cancelling...' : 'Cancel Order'}
                       </button>
                     )}
                   </div>
 
-                  {/* Item List */}
                   <div className="space-y-4 divide-y divide-slate-100">
-                    {order.items?.map((item) => (
-                      <div key={item.productId} className="flex flex-wrap items-center justify-between gap-4 pt-3">
+                    {order.items?.map((item, idx) => (
+                      <div key={`${item.productId}-${idx}`} className="flex flex-wrap items-center justify-between gap-4 pt-3">
                         <div className="flex items-center gap-4">
                           <Link
                             to={`/products/${item.productId}`}
-                            className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-50 ring-1 ring-slate-200"
+                            className="h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200"
                           >
-                            <ProductImage src={item.image} alt={item.name} className="h-full w-full object-contain" />
+                            <ProductImage src={item.image} alt={item.name} className="h-full w-full" />
                           </Link>
                           <div>
                             <Link
                               to={`/products/${item.productId}`}
-                              className="text-sm font-bold text-slate-900 hover:text-sky-800 line-clamp-1"
+                              className="line-clamp-1 text-sm font-bold text-navy-900 hover:text-brass-600"
                             >
                               {item.name}
                             </Link>
-                            <p className="text-xs text-slate-500">{item.brand}</p>
-                            <p className="mt-1 text-xs font-semibold text-slate-800">
+                            <p className="text-xs text-slate-500">
+                              {[item.selectedColor, item.selectedSize ? `Size ${item.selectedSize}` : '']
+                                .filter(Boolean)
+                                .join(' • ')}
+                            </p>
+                            <p className="mt-1 text-xs font-semibold text-navy-900">
                               Qty: {item.quantity} × {formatINR(item.price)}
                             </p>
                           </div>
@@ -237,16 +238,16 @@ export default function Orders() {
                         <div className="flex gap-2">
                           <button
                             type="button"
-                            onClick={() => handleBuyAgain(item.productId)}
-                            className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-500 shadow-xs"
+                            onClick={() => handleBuyAgain(item.productId, item.selectedSize, item.selectedColor)}
+                            className="btn-primary px-3.5 py-1.5 text-xs"
                           >
-                            Buy it again
+                            Buy Again
                           </button>
                           <Link
                             to={`/products/${item.productId}`}
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                            className="btn-secondary px-3.5 py-1.5 text-xs"
                           >
-                            View item
+                            View
                           </Link>
                         </div>
                       </div>

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { apiClient } from '@/services/api';
+import { apiClient, AUTH_TOKEN_KEY, AUTH_USER_KEY } from '@/services/api';
 import type { Address, User } from '@/types';
 import toast from 'react-hot-toast';
 
@@ -8,8 +8,9 @@ interface AuthContextValue {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<User | null>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
   logout: () => void;
   updateProfile: (name: string) => Promise<boolean>;
@@ -20,47 +21,10 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const TOKEN_KEY = 'amazon_clone_auth_token';
-const USER_KEY = 'amazon_clone_user';
-const LEGACY_TOKEN_KEY = 'shopsphere_auth_token';
-const LEGACY_USER_KEY = 'shopsphere_user';
-
-// Built-in fallback demo account
-const FALLBACK_DEMO_USER: User = {
-  id: 'usr_demo_001',
-  name: 'Ashad Iqbal',
-  email: 'demo@amazonclone.com',
-  role: 'customer',
-  addresses: [
-    {
-      id: 'addr_001',
-      fullName: 'Ashad Iqbal',
-      phone: '+91 98765 43210',
-      street: '42 Marine Drive, Nariman Point',
-      city: 'Mumbai',
-      state: 'Maharashtra',
-      postalCode: '400021',
-      isDefault: true,
-    },
-    {
-      id: 'addr_002',
-      fullName: 'Ashad Iqbal (Office)',
-      phone: '+91 98765 43211',
-      street: 'Building 7, Mindspace IT Park, Hitec City',
-      city: 'Hyderabad',
-      state: 'Telangana',
-      postalCode: '500081',
-      isDefault: false,
-    },
-  ],
-};
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem(TOKEN_KEY) || localStorage.getItem(LEGACY_TOKEN_KEY);
-  });
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(AUTH_TOKEN_KEY));
   const [user, setUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem(USER_KEY) || localStorage.getItem(LEGACY_USER_KEY);
+    const saved = localStorage.getItem(AUTH_USER_KEY);
     if (saved) {
       try {
         return JSON.parse(saved);
@@ -72,7 +36,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
   const [isLoading, setIsLoading] = useState(true);
 
-  // Sync session on mount
   useEffect(() => {
     async function checkSession() {
       if (!token) {
@@ -83,10 +46,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const res = await apiClient.get('/auth/me');
         if (res.data.success && res.data.user) {
           setUser(res.data.user);
-          localStorage.setItem(USER_KEY, JSON.stringify(res.data.user));
+          localStorage.setItem(AUTH_USER_KEY, JSON.stringify(res.data.user));
         }
       } catch {
-        // If API fails but we have a valid stored user, keep the session
+        setToken(null);
+        setUser(null);
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        localStorage.removeItem(AUTH_USER_KEY);
       } finally {
         setIsLoading(false);
       }
@@ -94,39 +60,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkSession();
   }, [token]);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<User | null> => {
     setIsLoading(true);
     const cleanEmail = email.toLowerCase().trim();
     try {
       const res = await apiClient.post('/auth/login', { email: cleanEmail, password });
-      if (res.data.success) {
+      if (res.data.success && res.data.user) {
         setToken(res.data.token);
         setUser(res.data.user);
-        localStorage.setItem(TOKEN_KEY, res.data.token);
-        localStorage.setItem(USER_KEY, JSON.stringify(res.data.user));
+        localStorage.setItem(AUTH_TOKEN_KEY, res.data.token);
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(res.data.user));
         toast.success(`Welcome back, ${res.data.user.name.split(' ')[0]}!`);
-        return true;
+        return res.data.user;
       }
       toast.error(res.data.message || 'Login failed');
-      return false;
+      return null;
     } catch (err: unknown) {
-      // Offline / fallback support
-      if (
-        (cleanEmail === 'demo@amazonclone.com' || cleanEmail === 'demo@shopsphere.com') &&
-        password === 'demo12345'
-      ) {
-        const mockToken = 'mock_jwt_token_demo_mode_2026';
-        setToken(mockToken);
-        setUser(FALLBACK_DEMO_USER);
-        localStorage.setItem(TOKEN_KEY, mockToken);
-        localStorage.setItem(USER_KEY, JSON.stringify(FALLBACK_DEMO_USER));
-        toast.success(`Welcome back, Ashad (Demo)!`);
-        return true;
-      }
       const axiosErr = err as { response?: { data?: { message?: string } } };
-      const msg = axiosErr.response?.data?.message || 'Login failed. Please check your credentials.';
+      const msg = axiosErr.response?.data?.message || 'Invalid email or password.';
       toast.error(msg);
-      return false;
+      return null;
     } finally {
       setIsLoading(false);
     }
@@ -139,29 +92,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (res.data.success) {
         setToken(res.data.token);
         setUser(res.data.user);
-        localStorage.setItem(TOKEN_KEY, res.data.token);
-        localStorage.setItem(USER_KEY, JSON.stringify(res.data.user));
+        localStorage.setItem(AUTH_TOKEN_KEY, res.data.token);
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(res.data.user));
         toast.success('Account created successfully!');
         return true;
       }
       toast.error(res.data.message || 'Registration failed');
       return false;
-    } catch {
-      // Local fallback
-      const mockUser: User = {
-        id: `usr_${Date.now()}`,
-        name: name.trim(),
-        email: email.toLowerCase().trim(),
-        role: 'customer',
-        addresses: [],
-      };
-      const mockToken = `mock_jwt_token_${Date.now()}`;
-      setToken(mockToken);
-      setUser(mockUser);
-      localStorage.setItem(TOKEN_KEY, mockToken);
-      localStorage.setItem(USER_KEY, JSON.stringify(mockUser));
-      toast.success('Account created successfully!');
-      return true;
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } };
+      toast.error(axiosErr.response?.data?.message || 'Could not create account.');
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -170,11 +111,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     setToken(null);
     setUser(null);
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    localStorage.removeItem(LEGACY_TOKEN_KEY);
-    localStorage.removeItem(LEGACY_USER_KEY);
-    toast.success('You have signed out.');
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    localStorage.removeItem(AUTH_USER_KEY);
+    toast.success('Signed out.');
   };
 
   const updateProfile = async (name: string): Promise<boolean> => {
@@ -184,17 +123,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (res.data.success) {
         const updated = { ...user, name: name.trim() };
         setUser(updated);
-        localStorage.setItem(USER_KEY, JSON.stringify(updated));
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(updated));
         toast.success('Profile updated.');
         return true;
       }
       return false;
     } catch {
-      const updated = { ...user, name: name.trim() };
-      setUser(updated);
-      localStorage.setItem(USER_KEY, JSON.stringify(updated));
-      toast.success('Profile updated.');
-      return true;
+      toast.error('Failed to update profile.');
+      return false;
     }
   };
 
@@ -205,28 +141,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (res.data.success) {
         const updated = { ...user, addresses: res.data.addresses };
         setUser(updated);
-        localStorage.setItem(USER_KEY, JSON.stringify(updated));
-        toast.success('Address added successfully.');
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(updated));
+        toast.success('Address added.');
         return true;
       }
       return false;
     } catch {
-      const newAddr: Address = {
-        ...newAddressData,
-        id: `addr_${Date.now()}`,
-      };
-      const addresses = user.addresses ? [...user.addresses] : [];
-      if (newAddr.isDefault) {
-        addresses.forEach((a) => (a.isDefault = false));
-      } else if (addresses.length === 0) {
-        newAddr.isDefault = true;
-      }
-      addresses.push(newAddr);
-      const updated = { ...user, addresses };
-      setUser(updated);
-      localStorage.setItem(USER_KEY, JSON.stringify(updated));
-      toast.success('Address added successfully.');
-      return true;
+      toast.error('Failed to add address.');
+      return false;
     }
   };
 
@@ -237,26 +159,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (res.data.success) {
         const updated = { ...user, addresses: res.data.addresses };
         setUser(updated);
-        localStorage.setItem(USER_KEY, JSON.stringify(updated));
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(updated));
         toast.success('Address updated.');
         return true;
       }
       return false;
     } catch {
-      const addresses = user.addresses.map((a) => {
-        if (a.id === addressId) {
-          return { ...a, ...updates };
-        }
-        if (updates.isDefault) {
-          return { ...a, isDefault: false };
-        }
-        return a;
-      });
-      const updated = { ...user, addresses };
-      setUser(updated);
-      localStorage.setItem(USER_KEY, JSON.stringify(updated));
-      toast.success('Address updated.');
-      return true;
+      toast.error('Failed to update address.');
+      return false;
     }
   };
 
@@ -267,21 +177,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (res.data.success) {
         const updated = { ...user, addresses: res.data.addresses };
         setUser(updated);
-        localStorage.setItem(USER_KEY, JSON.stringify(updated));
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(updated));
         toast.success('Address removed.');
         return true;
       }
       return false;
     } catch {
-      const addresses = user.addresses.filter((a) => a.id !== addressId);
-      if (addresses.length > 0 && !addresses.some((a) => a.isDefault)) {
-        addresses[0].isDefault = true;
-      }
-      const updated = { ...user, addresses };
-      setUser(updated);
-      localStorage.setItem(USER_KEY, JSON.stringify(updated));
-      toast.success('Address removed.');
-      return true;
+      toast.error('Failed to delete address.');
+      return false;
     }
   };
 
@@ -291,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         token,
         isAuthenticated: Boolean(user),
+        isAdmin: user?.role === 'admin',
         isLoading,
         login,
         register,

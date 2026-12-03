@@ -3,11 +3,11 @@ import type { CategoryKey, ProductListQuery, SortKey } from '@/types';
 
 export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'featured', label: 'Featured' },
+  { value: 'bestseller', label: 'Best Sellers' },
+  { value: 'newest', label: 'New Arrivals' },
   { value: 'price-asc', label: 'Price: Low to High' },
   { value: 'price-desc', label: 'Price: High to Low' },
   { value: 'rating', label: 'Customer Rating' },
-  { value: 'newest', label: 'Newest Arrivals' },
-  { value: 'bestseller', label: 'Best Sellers' },
 ];
 
 const VALID_CATEGORIES = new Set<string>(CATEGORIES.map((category) => category.key));
@@ -26,12 +26,18 @@ export function parseProductQuery(params: URLSearchParams): ProductListQuery {
   return {
     query: params.get('q') ?? '',
     category: category && VALID_CATEGORIES.has(category) ? (category as CategoryKey) : undefined,
+    color: params.get('color') || undefined,
+    size: params.get('size') || undefined,
     minPrice: parseNonNegative(params.get('min')),
     maxPrice: parseNonNegative(params.get('max')),
     minRating: parseNonNegative(params.get('rating')),
     minDiscount: parseNonNegative(params.get('discount')),
     dealsOnly: params.get('deals') === '1',
     inStockOnly: params.get('stock') === '1',
+    featured: params.get('featured') === '1',
+    bestSeller: params.get('bestseller') === '1',
+    newArrival: params.get('new') === '1',
+    trending: params.get('trending') === '1',
     brands: brands.length > 0 ? brands : undefined,
     sort: sort && VALID_SORTS.has(sort) ? (sort as SortKey) : 'featured',
     page: Math.max(1, Math.floor(parseNonNegative(params.get('page')) ?? 1)),

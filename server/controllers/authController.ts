@@ -270,3 +270,56 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
     res.status(500).json({ success: false, message: (error as Error).message });
   }
 }
+
+export async function changePassword(req: Request, res: Response): Promise<void> {
+  try {
+    const userId = req.user?.id;
+    const { currentPassword, newPassword } = req.body;
+
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Unauthorized.' });
+      return;
+    }
+
+    if (!currentPassword || !newPassword || String(newPassword).length < 6) {
+      res.status(400).json({
+        success: false,
+        message: 'Provide current password and a new password of at least 6 characters.',
+      });
+      return;
+    }
+
+    if (isDbConnected()) {
+      const user = await UserModel.findById(userId);
+      if (!user) {
+        res.status(404).json({ success: false, message: 'User not found.' });
+        return;
+      }
+      const isMatch = await bcrypt.compare(currentPassword, user.password);
+      if (!isMatch) {
+        res.status(400).json({ success: false, message: 'Current password is incorrect.' });
+        return;
+      }
+      const salt = await bcrypt.genSalt(10);
+      user.password = await bcrypt.hash(newPassword, salt);
+      await user.save();
+    } else {
+      const user = inMemoryStore.getUserById(userId);
+      if (!user) {
+        res.status(404).json({ success: false, message: 'User not found.' });
+        return;
+      }
+      const isMatch = bcrypt.compareSync(currentPassword, user.passwordHash);
+      if (!isMatch) {
+        res.status(400).json({ success: false, message: 'Current password is incorrect.' });
+        return;
+      }
+      const salt = bcrypt.genSaltSync(10);
+      inMemoryStore.updateUser(userId, { passwordHash: bcrypt.hashSync(newPassword, salt) });
+    }
+
+    res.json({ success: true, message: 'Password updated successfully.' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: (error as Error).message });
+  }
+}

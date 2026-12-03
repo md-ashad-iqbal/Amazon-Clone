@@ -2,8 +2,7 @@ import { createContext, createElement, useCallback, useContext, useEffect, useMe
 import type { ReactNode } from 'react';
 import { readStorage, writeStorage } from '@/utils/storage';
 
-const STORAGE_KEY = 'amazon_clone_wishlist';
-const LEGACY_STORAGE_KEY = 'shopsphere-wishlist';
+const STORAGE_KEY = 'kgn_garments_wishlist';
 
 interface WishlistContextValue {
   productIds: string[];
@@ -16,11 +15,8 @@ const WishlistContext = createContext<WishlistContextValue | null>(null);
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const [productIds, setProductIds] = useState<string[]>(() => {
-    const modern = readStorage<string[]>(STORAGE_KEY, []);
-    if (modern && modern.length) {
-      return modern.filter((id) => typeof id === 'string');
-    }
-    return readStorage<string[]>(LEGACY_STORAGE_KEY, []).filter((id) => typeof id === 'string');
+    const saved = readStorage<string[]>(STORAGE_KEY, []);
+    return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [];
   });
 
   useEffect(() => {

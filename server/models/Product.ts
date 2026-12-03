@@ -12,10 +12,17 @@ export interface IProduct extends Document {
   reviewCount: number;
   stock: number;
   images: string[];
+  colors: string[];
+  sizes: string[];
+  fabric: string;
+  fit: string;
   description: string;
   specs: Record<string, string>;
   featured: boolean;
   bestSeller: boolean;
+  newArrival: boolean;
+  trending: boolean;
+  published: boolean;
   deliveryDays: number;
   tags?: string[];
   createdAt: Date;
@@ -31,18 +38,27 @@ const ProductSchema = new Schema<IProduct>(
     subcategory: { type: String, required: true },
     price: { type: Number, required: true, min: 0 },
     originalPrice: { type: Number, required: true, min: 0 },
-    rating: { type: Number, default: 0, min: 0, max: 5 },
+    rating: { type: Number, default: 4.5, min: 0, max: 5 },
     reviewCount: { type: Number, default: 0, min: 0 },
     stock: { type: Number, default: 0, min: 0 },
     images: [{ type: String }],
+    colors: [{ type: String }],
+    sizes: [{ type: String }],
+    fabric: { type: String, default: '100% Cotton Premium Denim' },
+    fit: { type: String, default: 'Regular' },
     description: { type: String, required: true },
     specs: { type: Map, of: String },
     featured: { type: Boolean, default: false },
     bestSeller: { type: Boolean, default: false },
+    newArrival: { type: Boolean, default: false },
+    trending: { type: Boolean, default: false },
+    published: { type: Boolean, default: true, index: true },
     deliveryDays: { type: Number, default: 3 },
     tags: [{ type: String }],
   },
   { timestamps: true }
 );
 
-export const ProductModel = mongoose.models.Product || mongoose.model<IProduct>('Product', ProductSchema);
+export const ProductModel =
+  (mongoose.models.Product as mongoose.Model<IProduct>) ||
+  mongoose.model<IProduct>('Product', ProductSchema);

@@ -5,12 +5,15 @@ import authRoutes from './routes/authRoutes';
 import productRoutes from './routes/productRoutes';
 import orderRoutes from './routes/orderRoutes';
 import userRoutes from './routes/userRoutes';
+import adminRoutes from './routes/adminRoutes';
+import enquiryRoutes from './routes/enquiryRoutes';
+import settingsRoutes from './routes/settingsRoutes';
+import mediaRoutes from './routes/mediaRoutes';
 import { isDbConnected } from './config/db';
 import { errorHandler } from './middleware/error';
 
 export const app = express();
 
-// Security and utility middleware
 app.use(
   helmet({
     contentSecurityPolicy: false,
@@ -18,15 +21,14 @@ app.use(
   })
 );
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
-// Health check endpoint
 const handleHealth = (_req: Request, res: Response) => {
   res.json({
     status: 'healthy',
-    application: 'Amazon Clone E-Commerce API',
-    database: isDbConnected() ? 'MongoDB Atlas (Connected)' : 'In-Memory Resilient Mock Store (Active)',
+    application: 'KGN GARMENTS E-Commerce API',
+    database: isDbConnected() ? 'MongoDB (Connected)' : 'In-Memory Store (Active)',
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.floor(process.uptime()),
   });
@@ -35,7 +37,6 @@ const handleHealth = (_req: Request, res: Response) => {
 app.get('/api/health', handleHealth);
 app.get('/health', handleHealth);
 
-// Mount modular API routes (both /api/* and root paths for Vercel serverless compatibility)
 app.use('/api/auth', authRoutes);
 app.use('/auth', authRoutes);
 
@@ -48,7 +49,18 @@ app.use('/orders', orderRoutes);
 app.use('/api/users', userRoutes);
 app.use('/users', userRoutes);
 
-// Centralized error handling
+app.use('/api/admin', adminRoutes);
+app.use('/admin', adminRoutes);
+
+app.use('/api/enquiries', enquiryRoutes);
+app.use('/enquiries', enquiryRoutes);
+
+app.use('/api/settings', settingsRoutes);
+app.use('/settings', settingsRoutes);
+
+app.use('/api/media', mediaRoutes);
+app.use('/media', mediaRoutes);
+
 app.use(errorHandler);
 
 export default app;

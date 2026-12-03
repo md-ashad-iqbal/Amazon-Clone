@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, ShoppingBag, User } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
+import BrandLogo from '@/components/common/BrandLogo';
 import { useAuth } from '@/context/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -43,19 +44,14 @@ export default function Register() {
   return (
     <div className="mx-auto max-w-md py-6">
       <div className="mb-6 text-center">
-        <Link to="/" className="inline-flex items-center gap-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 text-slate-950 font-black shadow-sm">
-            <ShoppingBag className="h-6 w-6" strokeWidth={2.5} />
-          </span>
-          <span className="text-2xl font-black tracking-tight text-slate-900">
-            amazon<span className="text-amber-500">clone</span>
-          </span>
+        <Link to="/" className="inline-flex">
+          <BrandLogo variant="dark" />
         </Link>
       </div>
 
-      <div className="rounded-2xl bg-white p-8 shadow-sm ring-1 ring-slate-200">
-        <h1 className="text-2xl font-bold text-slate-900">Create Account</h1>
-        <p className="mt-1 text-sm text-slate-600">Join Amazon Clone marketplace today</p>
+      <div className="rounded-2xl bg-white p-8 shadow-card ring-1 ring-slate-200">
+        <h1 className="font-serif text-2xl font-bold text-navy-900">Create Account</h1>
+        <p className="mt-1 text-sm text-slate-600">Join KGN GARMENTS for faster orders and tracking</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -70,7 +66,7 @@ export default function Register() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="First and last name"
-                className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm focus:border-amber-500 focus:outline-hidden focus:ring-1 focus:ring-amber-500"
+                className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-3 text-sm focus:border-navy-900 focus:outline-none"
               />
               <User className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
             </div>
@@ -88,7 +84,7 @@ export default function Register() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm focus:border-amber-500 focus:outline-hidden focus:ring-1 focus:ring-amber-500"
+                className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-3 text-sm focus:border-navy-900 focus:outline-none"
               />
               <Mail className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
             </div>
@@ -107,7 +103,7 @@ export default function Register() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 6 characters"
-                className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-10 text-sm focus:border-amber-500 focus:outline-hidden focus:ring-1 focus:ring-amber-500"
+                className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-10 text-sm focus:border-navy-900 focus:outline-none"
               />
               <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <button
@@ -119,7 +115,6 @@ export default function Register() {
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            <p className="mt-1 text-[11px] text-slate-500">Passwords must be at least 6 characters.</p>
           </div>
 
           <div>
@@ -134,27 +129,23 @@ export default function Register() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter your password"
-                className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm focus:border-amber-500 focus:outline-hidden focus:ring-1 focus:ring-amber-500"
+                className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-3 text-sm focus:border-navy-900 focus:outline-none"
               />
               <Lock className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-lg bg-amber-400 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-500 disabled:opacity-50 shadow-sm"
-          >
-            {submitting ? 'Creating account...' : 'Create your Amazon Clone account'}
+          <button type="submit" disabled={submitting} className="btn-primary w-full py-2.5">
+            {submitting ? 'Creating account...' : 'Create Your Account'}
           </button>
         </form>
 
-        <div className="mt-6 border-t border-slate-200 pt-6">
+        <div className="mt-6 border-t border-slate-200 pt-6 text-center">
           <p className="text-xs text-slate-600">
             Already have an account?{' '}
             <Link
               to={`/login${redirect !== '/' ? `?redirect=${encodeURIComponent(redirect)}` : ''}`}
-              className="font-bold text-sky-700 hover:underline"
+              className="font-bold text-navy-900 hover:underline"
             >
               Sign in
             </Link>

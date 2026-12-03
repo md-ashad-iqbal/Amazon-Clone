@@ -1,39 +1,37 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, Heart, LogOut, MapPin, Package, ShoppingBag, ShoppingCart, User, Check } from 'lucide-react';
+import {
+  ChevronDown,
+  Heart,
+  LogOut,
+  MapPin,
+  MessageCircle,
+  Package,
+  ShieldCheck,
+  ShoppingBag,
+  User,
+} from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
-import DeliverTo from '@/components/layout/DeliverTo';
+import { useStoreSettings } from '@/context/StoreSettingsContext';
+import BrandLogo from '@/components/common/BrandLogo';
 import SearchBar from '@/components/layout/SearchBar';
 import CategoryNav from '@/components/layout/CategoryNav';
-import toast from 'react-hot-toast';
-
-const LANGUAGES = [
-  { code: 'EN', label: 'English - EN' },
-  { code: 'HI', label: 'हिन्दी - HI' },
-  { code: 'BN', label: 'বাংলা - BN' },
-];
 
 export default function Header() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const { itemCount } = useCart();
   const { productIds } = useWishlist();
+  const { settings, openWhatsApp } = useStoreSettings();
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const [currentLang, setCurrentLang] = useState(() => localStorage.getItem('amazon_clone_lang') || 'EN');
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const langDropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
-  // Close dropdowns when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setAccountMenuOpen(false);
-      }
-      if (langDropdownRef.current && !langDropdownRef.current.contains(event.target as Node)) {
-        setLangMenuOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -46,191 +44,183 @@ export default function Header() {
     navigate('/');
   };
 
-  const handleSelectLang = (code: string) => {
-    setCurrentLang(code);
-    localStorage.setItem('amazon_clone_lang', code);
-    setLangMenuOpen(false);
-    toast.success(`Language set to ${code}`);
-  };
-
-  const firstName = user?.name ? user.name.split(' ')[0] : 'Sign in';
+  const firstName = user?.name ? user.name.split(' ')[0] : 'Account';
 
   return (
-    <header className="sticky top-0 z-40 text-white shadow-md">
-      {/* Primary Top Bar */}
-      <div className="bg-[#131921]">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2.5 sm:gap-x-4 md:px-5">
-          {/* Logo */}
-          <Link
-            to="/"
-            className="flex shrink-0 items-center gap-1.5 rounded-sm p-1.5 transition hover:ring-1 hover:ring-white"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-[#131921] shadow-sm">
-              <ShoppingBag className="h-5 w-5" strokeWidth={2.5} />
-            </span>
-            <div className="flex flex-col leading-none">
-              <span className="text-xl font-black tracking-tight text-white">
-                amazon<span className="text-amber-400">clone</span>
-              </span>
-              <span className="text-[10px] font-semibold text-slate-400 tracking-wider">.in</span>
-            </div>
+    <header className="sticky top-0 z-40 shadow-sm">
+      {/* Top Store Strip */}
+      <div className="bg-navy-900 px-4 py-1.5 text-[11px] text-slate-200">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-4">
+          <p className="truncate font-medium">
+            <span className="font-semibold text-brass-400">{settings.shopName}:</span>{' '}
+            {settings.announcement}
+          </p>
+          <div className="hidden shrink-0 items-center gap-4 sm:flex">
+            <button
+              type="button"
+              onClick={() =>
+                openWhatsApp({
+                  message: 'Hello KGN GARMENTS, I have an enquiry about your jeans collection.',
+                })
+              }
+              className="flex items-center gap-1 font-semibold text-[#4ADE80] hover:underline"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp {settings.whatsappDisplay}
+            </button>
+            <Link to="/support#store-map" className="flex items-center gap-1 hover:text-brass-400">
+              <MapPin className="h-3.5 w-3.5 text-brass-400" />
+              Okhla, New Delhi
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main White Navigation Bar */}
+      <div className="border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-2.5 px-3 py-3 md:flex-nowrap md:px-6">
+          <Link to="/" className="shrink-0 focus:outline-none">
+            <BrandLogo variant="dark" />
           </Link>
 
-          {/* Delivery Location Selector */}
-          <DeliverTo />
-
-          {/* Centered Search Bar */}
-          <div className="order-3 w-full md:order-none md:flex-1 md:px-2">
+          <div className="order-3 w-full md:order-none md:mx-4 md:flex-1">
             <SearchBar />
           </div>
 
-          {/* Right Navigation Controls */}
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            {/* Country / Language Indicator */}
-            <div className="relative hidden lg:block" ref={langDropdownRef}>
-              <button
-                type="button"
-                onClick={() => setLangMenuOpen((prev) => !prev)}
-                className="flex items-center gap-1 rounded-sm p-1.5 text-xs font-bold transition hover:ring-1 hover:ring-white"
-                aria-expanded={langMenuOpen}
-                aria-label="Select language"
-              >
-                <span className="text-base" role="img" aria-label="India flag">🇮🇳</span>
-                <span>{currentLang}</span>
-                <ChevronDown className="h-3 w-3 text-slate-400" />
-              </button>
+            {/* Contact Us */}
+            <Link
+              to="/support"
+              className="hidden rounded-full px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 hover:text-navy-900 xl:inline-flex"
+            >
+              Contact Us
+            </Link>
 
-              {langMenuOpen && (
-                <div className="absolute right-0 top-full z-50 mt-1 w-44 rounded-md bg-white p-2 text-slate-900 shadow-2xl ring-1 ring-slate-900/10">
-                  <p className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Language settings
-                  </p>
-                  <ul className="space-y-1">
-                    {LANGUAGES.map((lang) => (
-                      <li key={lang.code}>
-                        <button
-                          type="button"
-                          onClick={() => handleSelectLang(lang.code)}
-                          className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-xs font-medium transition hover:bg-amber-50 ${
-                            currentLang === lang.code ? 'font-bold text-amber-700 bg-amber-50/60' : 'text-slate-700'
-                          }`}
-                        >
-                          <span>{lang.label}</span>
-                          {currentLang === lang.code && <Check className="h-3.5 w-3.5 text-amber-600" />}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+            {/* Admin Shortcut */}
+            <Link
+              to={isAdmin ? '/admin' : '/admin/login'}
+              className="hidden items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-navy-900 transition hover:border-navy-900 hover:bg-slate-50 lg:inline-flex"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-brass-600" />
+              {isAdmin ? 'Admin Panel' : 'Admin'}
+            </Link>
 
-            {/* Account & Lists Dropdown Trigger */}
+            {/* Account Dropdown */}
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((prev) => !prev)}
-                onMouseEnter={() => setAccountMenuOpen(true)}
-                className="flex items-center gap-1 rounded-sm p-1.5 text-left transition hover:ring-1 hover:ring-white"
+                className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"
                 aria-expanded={accountMenuOpen}
               >
-                <div className="text-left">
-                  <span className="block text-[11px] leading-tight text-slate-300">
-                    Hello, {isAuthenticated ? firstName : 'sign in'}
-                  </span>
-                  <span className="block text-xs font-bold leading-tight sm:text-sm">
-                    Account & Lists
-                  </span>
-                </div>
+                <User className="h-4 w-4 text-navy-900" />
+                <span className="hidden sm:inline">{isAuthenticated ? firstName : 'Sign in'}</span>
                 <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
               </button>
 
-              {/* Account Dropdown Menu */}
               {accountMenuOpen && (
-                <div
-                  onMouseLeave={() => setAccountMenuOpen(false)}
-                  className="absolute right-0 top-full z-50 mt-1 w-64 rounded-md bg-white p-4 text-slate-900 shadow-2xl ring-1 ring-slate-900/10"
-                >
+                <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-lift">
                   {!isAuthenticated ? (
-                    <div className="border-b border-slate-200 pb-3 text-center">
+                    <div className="border-b border-slate-100 pb-3 text-center">
                       <Link
                         to="/login"
                         onClick={() => setAccountMenuOpen(false)}
-                        className="block w-full rounded-md bg-amber-400 py-2 text-center text-sm font-bold text-slate-950 transition hover:bg-amber-500 shadow-sm"
+                        className="btn-primary w-full py-2 text-xs"
                       >
-                        Sign in
+                        Customer Sign In
                       </Link>
-                      <p className="mt-2 text-xs text-slate-600">
-                        New customer?{' '}
+                      <p className="mt-2 text-xs text-slate-500">
+                        New shopper?{' '}
                         <Link
                           to="/register"
                           onClick={() => setAccountMenuOpen(false)}
-                          className="font-semibold text-sky-700 hover:underline"
+                          className="font-semibold text-navy-900 hover:underline"
                         >
-                          Start here.
+                          Create account
                         </Link>
                       </p>
                     </div>
                   ) : (
-                    <div className="border-b border-slate-200 pb-3">
-                      <p className="text-xs text-slate-500">Signed in as</p>
+                    <div className="border-b border-slate-100 pb-3">
+                      <p className="text-[11px] uppercase tracking-wider text-slate-400">Signed in as</p>
                       <p className="truncate text-sm font-bold text-slate-900">{user?.name}</p>
                       <p className="truncate text-xs text-slate-500">{user?.email}</p>
                     </div>
                   )}
 
-                  <div className="py-2">
-                    <p className="px-2 text-xs font-bold text-slate-900 uppercase tracking-wider">Your Account</p>
-                    <ul className="mt-1 space-y-0.5 text-sm">
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {isAdmin && (
                       <li>
                         <Link
-                          to="/account"
+                          to="/admin"
                           onClick={() => setAccountMenuOpen(false)}
-                          className="flex items-center gap-2 rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-amber-700"
+                          className="flex items-center gap-2 rounded-lg bg-brass-100/70 px-2.5 py-2 font-semibold text-navy-900 hover:bg-brass-100"
                         >
-                          <User className="h-4 w-4 text-slate-500" />
-                          Your Profile
+                          <ShieldCheck className="h-4 w-4 text-brass-600" />
+                          Admin Dashboard
                         </Link>
                       </li>
+                    )}
+                    <li>
+                      <Link
+                        to="/account"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-slate-100"
+                      >
+                        <User className="h-4 w-4 text-slate-400" />
+                        My Account
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        to="/orders"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-slate-100"
+                      >
+                        <Package className="h-4 w-4 text-slate-400" />
+                        My Orders
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        to="/addresses"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-slate-100"
+                      >
+                        <MapPin className="h-4 w-4 text-slate-400" />
+                        Saved Addresses
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        to="/wishlist"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-slate-100"
+                      >
+                        <Heart className="h-4 w-4 text-slate-400" />
+                        Wishlist ({productIds.length})
+                      </Link>
+                    </li>
+                    {!isAdmin && (
                       <li>
                         <Link
-                          to="/orders"
+                          to="/admin/login"
                           onClick={() => setAccountMenuOpen(false)}
-                          className="flex items-center gap-2 rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-amber-700"
+                          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-slate-700 hover:bg-slate-100"
                         >
-                          <Package className="h-4 w-4 text-slate-500" />
-                          Your Orders
+                          <ShieldCheck className="h-4 w-4 text-brass-600" />
+                          Store Owner Login
                         </Link>
                       </li>
-                      <li>
-                        <Link
-                          to="/addresses"
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="flex items-center gap-2 rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-amber-700"
-                        >
-                          <MapPin className="h-4 w-4 text-slate-500" />
-                          Saved Addresses
-                        </Link>
-                      </li>
-                      <li>
-                        <Link
-                          to="/wishlist"
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="flex items-center gap-2 rounded px-2 py-1.5 text-slate-700 hover:bg-slate-100 hover:text-amber-700"
-                        >
-                          <Heart className="h-4 w-4 text-slate-500" />
-                          Your Wishlist ({productIds.length})
-                        </Link>
-                      </li>
-                    </ul>
-                  </div>
+                    )}
+                  </ul>
 
                   {isAuthenticated && (
-                    <div className="border-t border-slate-200 pt-2">
+                    <div className="mt-2 border-t border-slate-100 pt-2">
                       <button
                         type="button"
                         onClick={handleSignOut}
-                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-rose-600 hover:bg-rose-50"
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm font-medium text-rose-600 hover:bg-rose-50"
                       >
                         <LogOut className="h-4 w-4" />
                         Sign Out
@@ -241,51 +231,37 @@ export default function Header() {
               )}
             </div>
 
-            {/* Returns & Orders Link */}
-            <Link
-              to="/orders"
-              className="hidden rounded-sm p-1.5 text-left transition hover:ring-1 hover:ring-white sm:block"
-            >
-              <span className="block text-[11px] leading-tight text-slate-300">Returns</span>
-              <span className="block text-xs font-bold leading-tight sm:text-sm">& Orders</span>
-            </Link>
-
-            {/* Wishlist Link */}
+            {/* Wishlist Icon */}
             <Link
               to="/wishlist"
               aria-label={`Wishlist, ${productIds.length} items`}
-              className="relative hidden items-center gap-1.5 rounded-sm p-1.5 text-sm font-semibold transition hover:ring-1 hover:ring-white md:flex"
+              className="relative rounded-full p-2 text-slate-700 transition hover:bg-slate-100 hover:text-navy-900"
             >
-              <span className="relative">
-                <Heart className="h-6 w-6" />
-                {productIds.length > 0 && (
-                  <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-slate-950">
-                    {productIds.length}
-                  </span>
-                )}
-              </span>
-              <span className="hidden lg:inline text-xs font-bold">Wishlist</span>
+              <Heart className="h-5 w-5" />
+              {productIds.length > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brass-500 px-1 text-[10px] font-bold text-white">
+                  {productIds.length}
+                </span>
+              )}
             </Link>
 
-            {/* Cart Link with Badge */}
+            {/* Shopping Bag */}
             <Link
               to="/cart"
-              aria-label={`Cart, ${itemCount} items`}
-              className="relative flex items-end gap-1 rounded-sm p-1.5 transition hover:ring-1 hover:ring-white"
+              aria-label={`Shopping bag, ${itemCount} items`}
+              className="relative flex items-center gap-1.5 rounded-full bg-navy-900 px-3 py-2 text-xs font-semibold text-white transition hover:bg-navy-800"
             >
-              <span className="relative">
-                <ShoppingCart className="h-7 w-7 text-white" />
-                <span className="absolute -right-1 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-xs font-black text-slate-950 shadow-sm">
-                  {itemCount}
-                </span>
+              <ShoppingBag className="h-4 w-4 text-brass-400" />
+              <span className="hidden sm:inline">Bag</span>
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brass-500 px-1 text-[10px] font-bold text-white">
+                {itemCount}
               </span>
-              <span className="hidden text-sm font-bold sm:inline">Cart</span>
             </Link>
           </div>
         </div>
       </div>
 
-      {/* Secondary Category Sub-navigation */}
+      {/* Secondary Fit Categories Nav */}
       <CategoryNav />
     </header>
   );

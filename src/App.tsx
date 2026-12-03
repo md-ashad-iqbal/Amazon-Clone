@@ -18,12 +18,18 @@ import Register from '@/pages/Register';
 import Search from '@/pages/Search';
 import Support from '@/pages/Support';
 import Wishlist from '@/pages/Wishlist';
+import AdminDashboard from '@/pages/admin/AdminDashboard';
+import AdminLogin from '@/pages/admin/AdminLogin';
 
 export default function App() {
   return (
     <>
       <ScrollToTop />
       <Routes>
+        {/* Dedicated Admin Dashboard (Full-screen layout) */}
+        <Route path="admin" element={<AdminDashboard />} />
+
+        {/* Storefront Routes */}
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="products" element={<Products />} />
@@ -35,6 +41,7 @@ export default function App() {
           <Route path="checkout" element={<Checkout />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
+          <Route path="admin/login" element={<AdminLogin />} />
           <Route path="account" element={<Account />} />
           <Route path="addresses" element={<Addresses />} />
           <Route path="orders" element={<Orders />} />
@@ -42,6 +49,7 @@ export default function App() {
           <Route path="order-success/:orderId" element={<OrderSuccess />} />
           <Route path="wishlist" element={<Wishlist />} />
           <Route path="support" element={<Support />} />
+          <Route path="contact" element={<Support />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

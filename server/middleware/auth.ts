@@ -18,7 +18,7 @@ declare global {
 }
 /* eslint-enable @typescript-eslint/no-namespace */
 
-const JWT_SECRET = process.env.JWT_SECRET || 'amazon-clone-super-secure-production-secret-key-2026';
+const JWT_SECRET = process.env.JWT_SECRET || 'kgn-garments-dev-jwt-secret-replace-in-production-32chars';
 
 export function generateToken(payload: AuthUserPayload): string {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
@@ -39,6 +39,18 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
   } catch {
     res.status(401).json({ success: false, message: 'Invalid or expired authentication token.' });
   }
+}
+
+export function adminMiddleware(req: Request, res: Response, next: NextFunction): void {
+  if (!req.user) {
+    res.status(401).json({ success: false, message: 'Authentication required.' });
+    return;
+  }
+  if (req.user.role !== 'admin') {
+    res.status(403).json({ success: false, message: 'Admin privileges required.' });
+    return;
+  }
+  next();
 }
 
 export function optionalAuthMiddleware(req: Request, _res: Response, next: NextFunction): void {

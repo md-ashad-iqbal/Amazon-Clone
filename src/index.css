@@ -5,10 +5,11 @@
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-slate-100 text-slate-900 font-sans leading-[1.5] antialiased;
+    @apply bg-[#FAF9F6] text-slate-900 font-sans leading-[1.5] antialiased;
   }
 
   h1,
@@ -20,7 +21,11 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-sm font-semibold text-navy-900 shadow-sm transition hover:bg-amber-300 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-navy-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brass-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brass-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .btn-secondary {
@@ -28,7 +33,7 @@
   }
 
   .section-title {
-    @apply text-xl font-bold text-slate-900 md:text-2xl;
+    @apply font-serif text-2xl font-bold tracking-tight text-navy-900 md:text-3xl;
   }
 }
 

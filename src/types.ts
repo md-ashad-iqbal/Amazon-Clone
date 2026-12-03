@@ -1,15 +1,29 @@
 export type CategoryKey =
-  | 'electronics'
-  | 'fashion'
-  | 'home-kitchen'
-  | 'beauty'
-  | 'books'
-  | 'toys'
-  | 'sports';
+  | 'wide-leg-jeans'
+  | 'bootcut-jeans'
+  | 'straight-fit-jeans'
+  | 'relaxed-fit-jeans'
+  | 'baggy-jeans'
+  | 'slim-fit-jeans';
+
+export type JeansColor =
+  | 'Sky Blue'
+  | 'Light Blue'
+  | 'Classic Blue'
+  | 'Dark Blue'
+  | 'Black'
+  | 'Faded Black'
+  | 'Dusty Black'
+  | 'Grey'
+  | 'Washed Blue';
 
 export interface Category {
   key: CategoryKey;
   label: string;
+  description: string;
+  bannerImage: string;
+  cardImage: string;
+  productCount?: number;
 }
 
 export interface Product {
@@ -24,11 +38,19 @@ export interface Product {
   reviewCount: number;
   stock: number;
   images: string[];
+  colors: string[];
+  sizes: string[];
+  fabric: string;
+  fit: string;
   description: string;
   specs: Record<string, string>;
   featured: boolean;
   bestSeller: boolean;
+  newArrival?: boolean;
+  trending?: boolean;
+  published?: boolean;
   createdAt: string;
+  updatedAt?: string;
   deliveryDays: number;
   tags?: string[];
 }
@@ -36,6 +58,8 @@ export interface Product {
 export interface ProductFilters {
   query?: string;
   category?: CategoryKey;
+  color?: string;
+  size?: string;
   minPrice?: number;
   maxPrice?: number;
   minRating?: number;
@@ -43,6 +67,10 @@ export interface ProductFilters {
   inStockOnly?: boolean;
   minDiscount?: number;
   dealsOnly?: boolean;
+  featured?: boolean;
+  bestSeller?: boolean;
+  newArrival?: boolean;
+  trending?: boolean;
 }
 
 export type SortKey =
@@ -69,6 +97,8 @@ export interface ProductListResult {
 export interface CartLine {
   product: Product;
   quantity: number;
+  selectedSize: string;
+  selectedColor: string;
   lineTotal: number;
   lineSavings: number;
 }
@@ -108,16 +138,26 @@ export interface OrderItem {
   price: number;
   originalPrice: number;
   quantity: number;
+  selectedSize?: string;
+  selectedColor?: string;
   image: string;
 }
 
-export type OrderStatus = 'Processing' | 'Shipped' | 'Out for Delivery' | 'Delivered' | 'Cancelled';
-export type PaymentMethod = 'COD' | 'TEST_CHECKOUT';
+export type OrderStatus =
+  | 'Processing'
+  | 'Confirmed'
+  | 'Shipped'
+  | 'Out for Delivery'
+  | 'Delivered'
+  | 'Cancelled';
+export type PaymentMethod = 'COD' | 'STORE_PICKUP';
 
 export interface Order {
   id: string;
   orderId: string;
   userId: string;
+  customerName?: string;
+  customerEmail?: string;
   items: OrderItem[];
   shippingAddress: Omit<Address, 'id' | 'isDefault'>;
   paymentMethod: PaymentMethod;
@@ -131,3 +171,31 @@ export interface Order {
   createdAt: string;
 }
 
+export type EnquiryStatus = 'New' | 'Contacted' | 'Resolved';
+
+export interface Enquiry {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+  productId?: string;
+  productName?: string;
+  category?: string;
+  color?: string;
+  size?: string;
+  message: string;
+  channel: 'whatsapp' | 'contact_form';
+  status: EnquiryStatus;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface ActivityLogItem {
+  id: string;
+  action: string;
+  entityType: 'product' | 'category' | 'order' | 'enquiry' | 'settings' | 'auth';
+  entityId?: string;
+  summary: string;
+  actorEmail?: string;
+  createdAt: string;
+}

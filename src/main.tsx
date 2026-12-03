@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import App from '@/App';
 import { AuthProvider } from '@/context/AuthContext';
+import { StoreSettingsProvider } from '@/context/StoreSettingsContext';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import '@/index.css';
@@ -11,14 +12,16 @@ import '@/index.css';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <AuthProvider>
-        <CartProvider>
-          <WishlistProvider>
-            <App />
-            <Toaster position="top-center" toastOptions={{ duration: 2500 }} />
-          </WishlistProvider>
-        </CartProvider>
-      </AuthProvider>
+      <StoreSettingsProvider>
+        <AuthProvider>
+          <CartProvider>
+            <WishlistProvider>
+              <App />
+              <Toaster position="top-center" toastOptions={{ duration: 2500 }} />
+            </WishlistProvider>
+          </CartProvider>
+        </AuthProvider>
+      </StoreSettingsProvider>
     </BrowserRouter>
   </StrictMode>,
 );

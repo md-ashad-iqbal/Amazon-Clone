@@ -102,7 +102,7 @@ export async function addAddress(req: Request, res: Response): Promise<void> {
 export async function updateAddress(req: Request, res: Response): Promise<void> {
   try {
     const userId = req.user?.id;
-    const { addressId } = req.params;
+    const addressId = String(req.params.addressId || '');
 
     if (!userId) {
       res.status(401).json({ success: false, message: 'Unauthorized.' });
@@ -116,7 +116,11 @@ export async function updateAddress(req: Request, res: Response): Promise<void> 
         return;
       }
 
-      const addr = user.addresses.id(addressId);
+      const addrList = user.addresses as unknown as {
+        id: (aid: string) => IAddress | undefined;
+        pull: (q: { _id: string }) => void;
+      } & IAddress[];
+      const addr = addrList.id(addressId);
       if (!addr) {
         res.status(404).json({ success: false, message: 'Address not found.' });
         return;
@@ -149,7 +153,7 @@ export async function updateAddress(req: Request, res: Response): Promise<void> 
 export async function deleteAddress(req: Request, res: Response): Promise<void> {
   try {
     const userId = req.user?.id;
-    const { addressId } = req.params;
+    const addressId = String(req.params.addressId || '');
 
     if (!userId) {
       res.status(401).json({ success: false, message: 'Unauthorized.' });
@@ -163,7 +167,10 @@ export async function deleteAddress(req: Request, res: Response): Promise<void> 
         return;
       }
 
-      user.addresses.pull({ _id: addressId });
+      const addrList = user.addresses as unknown as {
+        pull: (q: { _id: string }) => void;
+      } & IAddress[];
+      addrList.pull({ _id: addressId });
       if (user.addresses.length > 0 && !user.addresses.some((a: IAddress) => a.isDefault)) {
         user.addresses[0].isDefault = true;
       }

@@ -1,117 +1,161 @@
+import { Link } from 'react-router-dom';
+import { MapPin, MessageCircle, Navigation, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import HeroCarousel from '@/components/home/HeroCarousel';
-import AmazonCategoryGrid from '@/components/home/AmazonCategoryGrid';
 import CategoryTiles from '@/components/home/CategoryTiles';
 import ProductCarouselSection from '@/components/home/ProductCarouselSection';
+import { getGoogleMapsDirectionsUrl, getGoogleMapsEmbedUrl } from '@/config/business';
+import { useStoreSettings } from '@/context/StoreSettingsContext';
 import { useRecentlyViewed } from '@/hooks/useRecentlyViewed';
 import { getProductsByIds, listProducts } from '@/services/productService';
-import { useAuth } from '@/context/AuthContext';
-import { Link } from 'react-router-dom';
 
 const byList = (query: Parameters<typeof listProducts>[0]) => () =>
   listProducts({ pageSize: 12, ...query }).then((result) => result.items);
 
 export default function Home() {
   const { productIds } = useRecentlyViewed();
-  const { isAuthenticated } = useAuth();
+  const { settings, openWhatsApp } = useStoreSettings();
 
   return (
-    <div className="flex flex-col gap-8">
-      {/* Promotional Hero Banner Carousel */}
+    <div className="flex flex-col gap-10">
+      {/* Hero Banner */}
       <HeroCarousel />
 
-      {/* Amazon 2x2 Multi-Quadrant Category Grid (Screenshots 2, 3, 4) */}
-      <AmazonCategoryGrid />
+      {/* Brand Pillars Strip */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="flex items-center gap-3.5 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-denim-100 text-navy-900">
+            <Sparkles className="h-5 w-5 text-brass-600" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-navy-900">6 Curated Jeans Fits</p>
+            <p className="text-xs text-slate-600">Wide Leg, Bootcut, Straight, Relaxed, Baggy &amp; Slim</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3.5 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-denim-100 text-navy-900">
+            <Truck className="h-5 w-5 text-brass-600" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-navy-900">Pan-India &amp; Okhla Store Pickup</p>
+            <p className="text-xs text-slate-600">Free delivery on orders ₹{settings.freeDeliveryThreshold}+</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3.5 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-200/70">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-denim-100 text-navy-900">
+            <ShieldCheck className="h-5 w-5 text-brass-600" />
+          </span>
+          <div>
+            <p className="text-sm font-bold text-navy-900">Direct WhatsApp Styling Help</p>
+            <p className="text-xs text-slate-600">Instant size &amp; colour guidance on {settings.whatsappDisplay}</p>
+          </div>
+        </div>
+      </section>
 
-      {/* Today's Deals Section */}
+      {/* Six Jeans Category Cards */}
+      <CategoryTiles />
+
+      {/* Featured Products */}
       <ProductCarouselSection
-        title="Today's Deals"
-        subtitle="Limited-time discounts of 25% or more across popular departments"
-        seeAllHref="/products?deals=1"
-        load={byList({ dealsOnly: true, sort: 'price-asc' })}
+        title="Featured Denim"
+        subtitle="Handpicked silhouettes across our signature washes"
+        seeAllHref="/products?featured=1"
+        load={byList({ featured: true, sort: 'featured' })}
+        deps={[]}
+      />
+
+      {/* New Arrivals */}
+      <ProductCarouselSection
+        title="New Arrivals"
+        subtitle="Fresh seasonal washes just landed at KGN GARMENTS"
+        seeAllHref="/products?new=1&sort=newest"
+        load={byList({ newArrival: true, sort: 'newest' })}
         deps={[]}
       />
 
       {/* Best Sellers */}
       <ProductCarouselSection
         title="Best Sellers"
-        subtitle="The products shoppers keep coming back for"
-        seeAllHref="/products?sort=bestseller"
-        load={byList({ sort: 'bestseller' })}
+        subtitle="Customer-favourite fits crafted for everyday comfort"
+        seeAllHref="/products?bestseller=1&sort=bestseller"
+        load={byList({ bestSeller: true, sort: 'bestseller' })}
         deps={[]}
       />
 
-      {/* Personalized Sign-In / Recommendations Prompt (Screenshot 2 bottom) */}
-      {!isAuthenticated && (
-        <div className="my-2 rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
-          <p className="text-base font-bold text-slate-900">See personalized recommendations</p>
-          <div className="mt-3 flex justify-center">
-            <Link
-              to="/login"
-              className="rounded-md bg-amber-400 px-12 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-500 shadow-sm"
-            >
-              Sign in
-            </Link>
+      {/* Trending Jeans */}
+      <ProductCarouselSection
+        title="Trending Jeans"
+        subtitle="Most-requested relaxed, baggy, and vintage-wash styles"
+        seeAllHref="/products?trending=1"
+        load={byList({ trending: true, sort: 'rating' })}
+        deps={[]}
+      />
+
+      {/* Storefront Location & Google Maps Section */}
+      <section className="overflow-hidden rounded-3xl bg-navy-900 text-white shadow-lift">
+        <div className="grid lg:grid-cols-2">
+          <div className="flex flex-col justify-center p-8 sm:p-10 md:p-12">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brass-400">
+              Visit Our Flagship Store
+            </p>
+            <h2 className="mt-2 font-serif text-3xl font-bold leading-tight">
+              Try Your Fit In Person at {settings.shopName}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              Experience our complete denim range first-hand—compare washes, check fabric weights, and get tailored sizing advice in Okhla, New Delhi.
+            </p>
+
+            <div className="mt-5 flex items-start gap-2.5 text-sm text-slate-200">
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-brass-400" />
+              <span>{settings.mapsAddress}</span>
+            </div>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a
+                href={getGoogleMapsDirectionsUrl(settings.mapsAddress)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-accent"
+              >
+                <Navigation className="h-4 w-4" />
+                Get Directions
+              </a>
+              <button
+                type="button"
+                onClick={() =>
+                  openWhatsApp({
+                    message:
+                      'Hello KGN GARMENTS, I would like to visit your Batla House, Okhla store and check jeans availability.',
+                  })
+                }
+                className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1FB858]"
+              >
+                <MessageCircle className="h-4 w-4" />
+                WhatsApp Store
+              </button>
+              <Link
+                to="/support"
+                className="inline-flex items-center rounded-full border border-white/25 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Contact Us
+              </Link>
+            </div>
           </div>
-          <p className="mt-2 text-xs text-slate-600">
-            New customer?{' '}
-            <Link to="/register" className="font-semibold text-sky-700 hover:underline">
-              Start here.
-            </Link>
-          </p>
+
+          <div className="min-h-[280px] bg-navy-800 lg:min-h-[360px]">
+            <iframe
+              title="KGN GARMENTS Store Location Map"
+              src={getGoogleMapsEmbedUrl(settings.mapsAddress)}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-full min-h-[280px] w-full border-0 lg:min-h-[360px]"
+            />
+          </div>
         </div>
-      )}
-
-      {/* Trending Electronics */}
-      <ProductCarouselSection
-        title="Trending Electronics"
-        subtitle="Laptops, smartphones, audio and workspace gear"
-        seeAllHref="/products?category=electronics"
-        load={byList({ category: 'electronics', sort: 'rating' })}
-        deps={[]}
-      />
-
-      {/* Fashion and Lifestyle */}
-      <ProductCarouselSection
-        title="Fashion and Lifestyle"
-        subtitle="Curated dresses, casual shirts, sneakers and bags"
-        seeAllHref="/products?category=fashion"
-        load={byList({ category: 'fashion', sort: 'featured' })}
-        deps={[]}
-      />
-
-      {/* Home and Kitchen */}
-      <ProductCarouselSection
-        title="Home and Kitchen"
-        subtitle="Coffee makers, premium seating, and interior essentials"
-        seeAllHref="/products?category=home-kitchen"
-        load={byList({ category: 'home-kitchen', sort: 'featured' })}
-        deps={[]}
-      />
-
-      {/* Beauty and Personal Care */}
-      <ProductCarouselSection
-        title="Beauty and Personal Care"
-        subtitle="Skincare serums, hydration kits, and body essentials"
-        seeAllHref="/products?category=beauty"
-        load={byList({ category: 'beauty', sort: 'rating' })}
-        deps={[]}
-      />
-
-      {/* Books and Learning */}
-      <ProductCarouselSection
-        title="Books and Learning"
-        subtitle="Top-rated classics, technology handbooks, and strategy games"
-        seeAllHref="/products?category=books"
-        load={byList({ category: 'books', sort: 'bestseller' })}
-        deps={[]}
-      />
-
-      {/* Department Quick Tiles */}
-      <CategoryTiles />
+      </section>
 
       {/* Recently Viewed Products */}
       <ProductCarouselSection
-        title="Recently Viewed Products"
+        title="Recently Viewed Jeans"
         subtitle="Pick up where you left off"
         load={() => getProductsByIds(productIds)}
         deps={[productIds.join(',')]}
